@@ -1,0 +1,30 @@
+眼动波形异常检测工具 - 使用说明
+================================================
+
+一、所需文件（本目录内，三个文件需在一起）
+  eyetrack_infer.exe
+  model.onnx
+  onnxruntime.dll
+
+二、命令格式
+  eyetrack_infer.exe model.onnx <数据文件.dat.txt> [置信度] [合并间隙] [滑窗步长]
+
+  参数说明:
+    置信度    检测阈值, 默认 0.25 (越大误检越少, 建议 0.25~0.4)
+    合并间隙   合并相邻段的采样点数, 默认 10 (0=禁用后处理)
+    滑窗步长   默认 256 (越密检测越稳但越慢)
+
+三、示例
+  eyetrack_infer.exe model.onnx 13_1_.dat.txt 0.25 10 256
+
+四、输出（生成在输入文件所在目录）
+  <文件名>.predictions.csv               逐点结果: time,Left_X,Left_Y,prediction_X,label_X,prediction_Y,label_Y
+  <文件名>.predictions.csv.segments.txt  时间段列表: channel,start_time,end_time
+
+五、结果可视化（可选, 需 Python + pandas/matplotlib）
+  python visualize_cpp_result.py <文件名>.predictions.csv
+
+六、字段说明
+  Left_X / Left_Y 分别为眼部横、纵方向运动信号
+  prediction_X=1 表示该时刻 X 方向判定为异常(如眼球震颤)
+================================================
