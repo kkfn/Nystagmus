@@ -1,0 +1,5 @@
+path: G:/work/python/oned_analysis/plan2_yolo26/yolo_data_v2
+train: images/train
+val: images/val
+nc: 1
+names: {"0": "wave"}
