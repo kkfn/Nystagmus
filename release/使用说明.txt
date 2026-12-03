@@ -23,6 +23,10 @@
 五、结果可视化（可选, 需 Python + pandas/matplotlib）
   python visualize_cpp_result.py <文件名>.predictions.csv
 
+  批量处理 data 文件夹中的全部数据并生成两类可视化图片：
+  python batch_analyze_folder.py data
+  每个数据文件的结果保存在所属数据目录的 results\<数据文件名>\ 文件夹内。
+
 六、说明
   - 检测结果仅对重叠滑窗区域做合并，不做任何相邻目标的合并/间隙填补。
   - Left_X / Left_Y 分别为眼部横、纵方向运动信号

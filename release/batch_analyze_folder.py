@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -25,12 +27,6 @@ def parse_arguments() -> argparse.Namespace:
         type=float,
         default=0.25,
         help="检测置信度阈值（默认：0.25）",
-    )
-    parser.add_argument(
-        "--merge-gap",
-        type=int,
-        default=10,
-        help="相邻异常段合并间隙（默认：10）",
     )
     parser.add_argument(
         "--window-step",
@@ -78,8 +74,10 @@ def run_command(command: list[str], description: str) -> None:
 
 
 def process_file(data_file: Path, args: argparse.Namespace) -> None:
-    prediction_csv = Path(f"{data_file}.predictions.csv")
-    label_output_dir = data_file.parent / f"{prediction_csv.stem}.label_shaded"
+    generated_csv = Path(f"{data_file}.predictions.csv")
+    generated_segments = Path(f"{generated_csv}.segments.txt")
+    result_dir = data_file.parent / "results" / data_file.name
+    prediction_csv = result_dir / generated_csv.name
 
     print(f"\n处理：{data_file}")
     run_command(
@@ -88,14 +86,18 @@ def process_file(data_file: Path, args: argparse.Namespace) -> None:
             str(MODEL_PATH),
             str(data_file),
             str(args.confidence),
-            str(args.merge_gap),
             str(args.window_step),
         ],
         "1/3 运行模型推理",
     )
 
-    if not prediction_csv.is_file():
-        raise FileNotFoundError(f"未生成预测 CSV：{prediction_csv}")
+    for generated_file in (generated_csv, generated_segments):
+        if not generated_file.is_file():
+            raise FileNotFoundError(f"未生成结果文件：{generated_file}")
+
+    result_dir.mkdir(parents=True, exist_ok=True)
+    generated_csv.replace(prediction_csv)
+    generated_segments.replace(result_dir / generated_segments.name)
 
     run_command(
         [sys.executable, str(PREDICTION_VISUALIZER), str(prediction_csv)],
@@ -108,13 +110,16 @@ def process_file(data_file: Path, args: argparse.Namespace) -> None:
             str(prediction_csv),
             str(args.segment_size),
             "--output-dir",
-            str(label_output_dir),
+            str(result_dir),
         ],
         "3/3 生成人工标注/模型预测分段图",
     )
 
 
 def main() -> int:
+    os.environ.setdefault(
+        "MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "nystagmus_matplotlib")
+    )
     args = parse_arguments()
     input_dir = args.input_dir.resolve()
     if not input_dir.is_dir():
